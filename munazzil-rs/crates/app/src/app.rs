@@ -1222,22 +1222,18 @@ impl App {
     /// a click or a key, and at about 6 % opacity of the text colour, so every theme, size and
     /// mode keeps its reading. Settings → `watermark` (on in this test build).
     fn watermark(&self, ui: &Ui, body: egui::Rect) {
-        let p = ui.painter();
-        let (a, b) = if crate::i18n::rtl() {
-            ("فريق سوفتارا", "© عوض السوداني")
-        } else {
-            ("Softara Team", "© Awad Al-Sudani")
-        };
+        // His stamp (white on transparent, its ink in the alpha), tinted with the theme's text
+        // colour at about 9 % so every theme and mode reads it as a faint seal.
         let t = winui::TEXT();
-        let ink = egui::Color32::from_rgba_unmultiplied(t.r(), t.g(), t.b(), 16);
-        let big = egui::FontId::proportional(30.0);
-        let small = egui::FontId::proportional(15.0);
-        let right = body.right() - 40.0;
-        let bottom = body.bottom() - 46.0;
-        let wb = winui::text_width_font(p, small.clone(), b);
-        winui::text_font(p, small, right - wb, bottom, b, ink);
-        let wa = winui::text_width_font(p, big.clone(), a);
-        winui::text_font(p, big, right - wa, bottom - 22.0, a, ink);
+        let ink = egui::Color32::from_rgba_unmultiplied(t.r(), t.g(), t.b(), 24);
+        let side = 160.0;
+        let at = egui::Rect::from_min_size(
+            pos2(body.right() - 40.0 - side, body.bottom() - 36.0 - side),
+            egui::vec2(side, side),
+        );
+        egui::Image::new(egui::include_image!("../assets/icons/app/stamp.png"))
+            .tint(ink)
+            .paint_at(ui, winui::rect(at));
     }
 
     /// An empty list's message, centred in its rows' area `body` (English): an icon, what is
