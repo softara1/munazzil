@@ -17,45 +17,44 @@ $lang = if ($Pre -like '*ar') { 'ar' } else { 'en' }
 $mn = if ($lang -eq 'ar') { @{video='ف';opt='خ'} } else { @{video='v';opt='o'} }
 $key = if ($lang -eq 'ar') { @{t='ا';f='م';d='ل';v='ع';h='ت'} } else { @{t='t';f='f';d='d';v='v';h='h'} }
 function AltMenu($k) { if ($k -eq $key['t']) { $ws.SendKeys("%$($key['f'])"); Start-Sleep -Milliseconds 600; $ws.SendKeys($(if ($lang -eq 'ar') { '{RIGHT}' } else { '{LEFT}' })) } else { $ws.SendKeys("%$k") } }
-if ($lang -eq 'ar') {
-  Start-App; Stop-Process -Id $script:p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 3
+
+$tl = if ($Pre -like 'wm-ar*') { 'ar' } else { 'en' }
+function Patch($changes) {
   foreach ($f in Get-ChildItem $data -Recurse -File -Filter *.json) { $t = Get-Content $f.FullName -Raw
     if ($t -match '"language_asked"') { $j = $t | ConvertFrom-Json
-      $j.settings | Add-Member -NotePropertyName language -NotePropertyValue 'ar' -Force
-      $j.settings | Add-Member -NotePropertyName language_asked -NotePropertyValue $true -Force
+      foreach ($k in $changes.Keys) { $j.settings | Add-Member -NotePropertyName $k -NotePropertyValue $changes[$k] -Force }
       $j | ConvertTo-Json -Depth 50 | Set-Content $f.FullName -Encoding UTF8 } }
 }
-
+# phase 1: first start (English), three real downloads
 Start-App
 $ws.SendKeys('{ESC}'); Start-Sleep -Seconds 3; $ws.SendKeys('{ESC}'); Start-Sleep -Seconds 3; $ws.SendKeys('{ESC}'); Start-Sleep -Seconds 2; Ensure-App
-Snap 'wm-01-empty-list'
-# three real downloads of small files
 $urls = 'https://raw.githubusercontent.com/softara1/munazzil/main/LICENSE','https://raw.githubusercontent.com/softara1/munazzil/main/go.sum','https://raw.githubusercontent.com/softara1/munazzil/main/README.md'
 foreach ($u in $urls) {
   Ensure-App
   Set-Clipboard -Value $u
-  AltMenu $key['t']; Start-Sleep -Seconds 1; $ws.SendKeys('{ENTER}'); Start-Sleep -Seconds 2
+  AltMenu 't'; Start-Sleep -Seconds 1; $ws.SendKeys('{ENTER}'); Start-Sleep -Seconds 2
   $ws.SendKeys('^a'); $ws.SendKeys('^v'); Start-Sleep -Seconds 1; $ws.SendKeys('{ENTER}'); Start-Sleep -Seconds 4
-  Snap 'wm-02-add-step'
-  $ws.SendKeys('{ENTER}'); Start-Sleep -Seconds 4
-  $ws.SendKeys('{ENTER}'); Start-Sleep -Seconds 3
-  $ws.SendKeys('{ESC}'); Start-Sleep -Seconds 1
+  $ws.SendKeys('{ENTER}'); Start-Sleep -Seconds 5
+  $ws.SendKeys('{ESC}'); Start-Sleep -Seconds 2; $ws.SendKeys('{ESC}'); Start-Sleep -Seconds 1
 }
-Ensure-App; Snap 'wm-03-list-light'
-# Always dark
-AltMenu $key['v']; Start-Sleep -Milliseconds 700; $ws.SendKeys('{DOWN}' * 6); Start-Sleep -Milliseconds 300; $ws.SendKeys('{ENTER}'); Start-Sleep -Seconds 3
-Snap 'wm-04-list-dark'
-AltMenu $key['v']; Start-Sleep -Milliseconds 700; $ws.SendKeys('{DOWN}' * 6); Start-Sleep -Milliseconds 300; $ws.SendKeys('{ENTER}'); Start-Sleep -Seconds 2
-# themes 0..2
-$open = if ($lang -eq 'ar') { '{LEFT}' } else { '{RIGHT}' }
-foreach ($n in 0..2) {
-  AltMenu $key['v']; Start-Sleep -Milliseconds 700; $ws.SendKeys('{DOWN}' * 7); Start-Sleep -Milliseconds 300
-  $ws.SendKeys($open); Start-Sleep -Milliseconds 500
-  if ($n -gt 0) { $ws.SendKeys('{DOWN}' * $n); Start-Sleep -Milliseconds 300 }
-  $ws.SendKeys('{ENTER}'); Start-Sleep -Seconds 3; Snap ("wm-05-theme-{0:D2}" -f $n)
+Snap 'p1-en-after-downloads'
+Stop-Process -Id $script:p.Id -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 3
+# phase 2: restart with settings per scenario
+$scen = @(
+  @('01-light', @{ always_dark=$false; theme='classic'; interface_size=100 }),
+  @('02-dark', @{ always_dark=$true; dark_mode_support=$true; theme='classic'; interface_size=100 }),
+  @('03-native', @{ always_dark=$false; theme='native'; interface_size=100 }),
+  @('04-metro', @{ always_dark=$false; theme='metro'; interface_size=100 }),
+  @('05-metro-dark', @{ always_dark=$true; dark_mode_support=$true; theme='metro'; interface_size=100 }),
+  @('06-ui150', @{ always_dark=$false; theme='classic'; interface_size=150 }),
+  @('07-ui200', @{ always_dark=$false; theme='classic'; interface_size=200 })
+)
+foreach ($s in $scen) {
+  $c = $s[1]; $c['language'] = $tl; $c['language_asked'] = $true
+  Patch $c
+  Start-App
+  $ws.SendKeys('{ESC}'); Start-Sleep -Seconds 2; $ws.SendKeys('{ESC}'); Start-Sleep -Seconds 2; Ensure-App
+  Snap ("wm-" + $s[0])
+  Stop-Process -Id $script:p.Id -Force -ErrorAction SilentlyContinue; KillApp
 }
-# interface size: 4th entry
-AltMenu $key['v']; Start-Sleep -Milliseconds 700; $ws.SendKeys('{DOWN}' * 8); Start-Sleep -Milliseconds 300
-$ws.SendKeys($open); Start-Sleep -Milliseconds 500; $ws.SendKeys('{DOWN}' * 3); $ws.SendKeys('{ENTER}'); Start-Sleep -Seconds 3; Snap 'wm-06-bigger-ui'
 Get-ChildItem $data -Recurse -File | Select-Object FullName,Length | Out-File "$Out/$Pre-datafiles.txt"
-Stop-Process -Id $script:p.Id -Force -ErrorAction SilentlyContinue; KillApp

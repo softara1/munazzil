@@ -39,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           $exe = (Resolve-Path munazzil-rs/target/release/sdm.exe).Path
-          .\.github\wm.ps1 -Exe $exe -Pre "wm-${{ matrix.lang }}"
+          .\.github\wm.ps1 -Exe $exe -Pre "wm-${{ matrix.lang }}-x"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
