@@ -1218,6 +1218,28 @@ impl App {
             .collect()
     }
 
+    /// SDM's faint credit in the corner of the list: only painted (no widget), so it never takes
+    /// a click or a key, and at about 6 % opacity of the text colour, so every theme, size and
+    /// mode keeps its reading. Settings → `watermark` (on in this test build).
+    fn watermark(&self, ui: &Ui, body: egui::Rect) {
+        let p = ui.painter();
+        let (a, b) = if crate::i18n::rtl() {
+            ("فريق سوفتارا", "© عوض السوداني")
+        } else {
+            ("Softara Team", "© Awad Al-Sudani")
+        };
+        let t = winui::TEXT();
+        let ink = egui::Color32::from_rgba_unmultiplied(t.r(), t.g(), t.b(), 16);
+        let big = egui::FontId::proportional(30.0);
+        let small = egui::FontId::proportional(15.0);
+        let right = body.right() - 40.0;
+        let bottom = body.bottom() - 46.0;
+        let wb = winui::text_width_font(p, small.clone(), b);
+        winui::text_font(p, small, right - wb, bottom, b, ink);
+        let wa = winui::text_width_font(p, big.clone(), a);
+        winui::text_font(p, big, right - wa, bottom - 22.0, a, ink);
+    }
+
     /// An empty list's message, centred in its rows' area `body` (English): an icon, what is
     /// empty, why, and the one thing to do about it (clear the filters, show every download,
     /// add one). Returns that command when it is clicked.
@@ -6864,6 +6886,9 @@ impl App {
             && let Some(cmd) = self.empty_state(ui, r.body.unwrap_or(outer))
         {
             chosen = Some((cmd, None));
+        }
+        if self.settings.watermark {
+            self.watermark(ui, r.body.unwrap_or(outer));
         }
         self.status_strip(ui, o, w, h, ids.len());
         if let Some((i, pos)) = r.context {

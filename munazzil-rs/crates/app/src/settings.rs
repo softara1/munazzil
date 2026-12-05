@@ -95,6 +95,8 @@ pub struct Settings {
     /// The Categories pane shown, its branches open (All, Unfinished, Finished, Queues),
     /// and the node last shown.
     pub show_categories: bool,
+    /// A faint credit in the downloads list (SDM test build).
+    pub watermark: bool,
     pub branches: [bool; 4],
     pub view: Option<crate::app::View>,
     /// View → Dark Mode support (IDM 6.37): follow Windows' dark app mode; off = always light.
@@ -362,6 +364,7 @@ impl Default for Settings {
             window: None,
             window_maximized: false,
             show_categories: true,
+            watermark: true,
             branches: [true, false, false, false],
             view: None,
             dark_mode_support: true,
